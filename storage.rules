@@ -1,0 +1,21 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /surprises/{surpriseId}/{fileName} {
+      // Anyone with the exact surprise URL / download token can view images
+      allow read: if true;
+
+      // Only authenticated users can upload/update/delete valid image files (<= 8 MB)
+      allow write: if request.auth != null
+        && request.resource != null
+        && request.resource.size < 8 * 1024 * 1024
+        && request.resource.contentType.matches('image/.*');
+
+      allow delete: if request.auth != null;
+    }
+
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

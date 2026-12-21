@@ -8,13 +8,17 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        handwriting: ['"Dancing Script"', 'cursive'],
+        handwriting: ['"Cormorant Garamond"', 'Georgia', 'serif'],
         sans: ['Inter', 'sans-serif'],
+        serif: ['"Cormorant Garamond"', 'Georgia', 'serif'],
       },
       colors: {
-        'midnyt-dark': '#0f172a', /* Slate 900 */
-        'midnyt-gold': '#fbbf24', /* Amber 400 */
-        'paper': '#fefce8', /* Yellow 50 */
+        'midnyt-dark': '#08090D',
+        'midnyt-gold': '#C6A76B',
+        'paper': '#11131A',
+        'midnyt-blue': '#151A2E',
+        'midnyt-ivory': '#F1EBDD',
+        'midnyt-lavender': '#A69ACB',
       }
     },
   },

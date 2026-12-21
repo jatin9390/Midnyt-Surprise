@@ -1,93 +1,305 @@
-import React, { useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import React, { useEffect, useRef, useState } from 'react';
+import { motion as Motion, useReducedMotion } from 'framer-motion';
 import TypewriterLetter from './TypewriterLetter';
-import DecorativeCorner from './DecorativeCorner';
 
-const Envelope = ({ message }) => {
+import stickerRoses from '../assets/envelope-stickers/sticker-roses.jpg';
+import stickerPerfumesWarm from '../assets/envelope-stickers/sticker-perfumes-warm.jpg';
+import stickerMercedesNight from '../assets/envelope-stickers/sticker-mercedes-night.jpg';
+import stickerCatVibes from '../assets/envelope-stickers/sticker-cat-vibes.jpg';
+import stickerDeathnote from '../assets/envelope-stickers/sticker-deathnote.jpg';
+import stickerLipsticks from '../assets/envelope-stickers/sticker-lipsticks.jpg';
+import stickerMercedesFlowers from '../assets/envelope-stickers/sticker-mercedes-flowers.jpg';
+import stickerPerfumeCollage from '../assets/envelope-stickers/sticker-perfume-collage.jpg';
+
+const LEFT_EDGE_STICKERS = [
+    {
+        id: 'roses',
+        src: stickerRoses,
+        alt: 'Bouquet of red roses',
+        caption: 'for you',
+        rotate: -6,
+        delay: 0.08
+    },
+    {
+        id: 'cat-vibes',
+        src: stickerCatVibes,
+        alt: 'Cat wearing sunglasses under neon crown',
+        caption: 'good vibes',
+        rotate: 5,
+        delay: 0.16
+    },
+    {
+        id: 'perfumes-warm',
+        src: stickerPerfumesWarm,
+        alt: 'Curated perfume bottles',
+        caption: 'scents',
+        rotate: -4,
+        delay: 0.24
+    },
+    {
+        id: 'mercedes-night',
+        src: stickerMercedesNight,
+        alt: 'White Mercedes in a dark garage',
+        caption: 'midnight',
+        rotate: 6,
+        delay: 0.32
+    }
+];
+
+const RIGHT_EDGE_STICKERS = [
+    {
+        id: 'perfume-collage',
+        src: stickerPerfumeCollage,
+        alt: 'Aesthetic perfume collage',
+        caption: 'favorites',
+        rotate: 6,
+        delay: 0.12
+    },
+    {
+        id: 'deathnote',
+        src: stickerDeathnote,
+        alt: 'Black and white notebook and doodles',
+        caption: 'late nights',
+        rotate: -5,
+        delay: 0.2
+    },
+    {
+        id: 'lipsticks',
+        src: stickerLipsticks,
+        alt: 'Lipstick shades on satin fabric',
+        caption: 'glam',
+        rotate: 5,
+        delay: 0.28
+    },
+    {
+        id: 'mercedes-flowers',
+        src: stickerMercedesFlowers,
+        alt: 'White Mercedes beneath pink flowers',
+        caption: 'dream drive',
+        rotate: -6,
+        delay: 0.36
+    }
+];
+
+const PolaroidSticker = ({ sticker, prefersReducedMotion }) => (
+    <Motion.figure
+        className="card-polaroid-sticker"
+        initial={
+            prefersReducedMotion
+                ? { opacity: 1, rotate: sticker.rotate, scale: 1 }
+                : { opacity: 0, rotate: sticker.rotate * 1.4, scale: 0.88, y: 12 }
+        }
+        animate={{ opacity: 1, rotate: sticker.rotate, scale: 1, y: 0 }}
+        whileHover={
+            prefersReducedMotion
+                ? undefined
+                : { scale: 1.07, rotate: 0, y: -3, zIndex: 10 }
+        }
+        transition={{
+            delay: prefersReducedMotion ? 0 : sticker.delay,
+            duration: prefersReducedMotion ? 0.01 : 0.55,
+            ease: [0.22, 1, 0.36, 1]
+        }}
+    >
+        <span className="polaroid-tape" aria-hidden="true" />
+        <div className="polaroid-sticker-frame">
+            <img
+                src={sticker.src}
+                alt={sticker.alt}
+                loading="lazy"
+                decoding="async"
+            />
+        </div>
+        <figcaption>{sticker.caption}</figcaption>
+    </Motion.figure>
+);
+
+const Envelope = ({ message, onContinue }) => {
     const [isOpen, setIsOpen] = useState(false);
+    const [isReading, setIsReading] = useState(false);
+    const prefersReducedMotion = useReducedMotion();
+    const openButtonRef = useRef(null);
+    const readButtonRef = useRef(null);
+    const returnButtonRef = useRef(null);
+    const restoreOpenFocus = useRef(false);
+    const transition = prefersReducedMotion
+        ? { duration: 0.01 }
+        : { duration: 0.8, ease: [0.22, 1, 0.36, 1] };
+
+    useEffect(() => {
+        if (isReading) {
+            returnButtonRef.current?.focus({ preventScroll: true });
+            return;
+        }
+
+        if (isOpen) {
+            readButtonRef.current?.focus({ preventScroll: true });
+            return;
+        }
+
+        if (!isOpen && restoreOpenFocus.current) {
+            openButtonRef.current?.focus({ preventScroll: true });
+            restoreOpenFocus.current = false;
+        }
+    }, [isOpen, isReading]);
+
+    const returnToEnvelope = () => {
+        restoreOpenFocus.current = true;
+        setIsReading(false);
+        setIsOpen(false);
+    };
+
+    const handleKeyDown = event => {
+        if (isReading && event.key === 'Escape') {
+            event.preventDefault();
+            returnToEnvelope();
+        }
+    };
 
     return (
-        <div className="flex flex-col items-center justify-center min-h-[60vh] perspective-1000 py-20">
-            <div className="relative w-[90vw] md:w-[60vw] lg:w-[50vw] aspect-[4/3] mx-auto transform hover:scale-105 transition-transform duration-500">
+        <Motion.section
+            layout
+            className={`envelope-stage perspective-1000${isReading ? ' envelope-stage--reading' : ''}`}
+            aria-label="Personal letter"
+            onKeyDown={handleKeyDown}
+            transition={transition}
+        >
+            <Motion.div
+                layout
+                className={`envelope-wrap${isReading ? ' envelope-wrap--reading' : ''}`}
+                transition={transition}
+            >
+                <div className="envelope-back" aria-hidden="true" />
 
-                {/* Envelope Body (Back) */}
-                <div className="absolute inset-0 bg-rose-400 dark:bg-pink-700 rounded-b-xl shadow-2xl overflow-visible origin-bottom transition-colors duration-500" />
-
-                {/* The Letter Card */}
-                <motion.div
-                    initial={{ y: 0, zIndex: 0 }}
-                    animate={isOpen ? { y: -200, zIndex: 20 } : { y: 0, zIndex: 0 }}
-                    transition={{ delay: 0.4, duration: 0.8, type: "spring" }}
-                    className="absolute inset-x-4 bottom-4 top-12 bg-paper rounded-xl shadow-[0_20px_50px_rgba(0,0,0,0.15)] p-8 overflow-y-auto custom-scrollbar border-[6px] border-double border-midnyt-gold/60"
+                <Motion.article
+                    layout
+                    id="personal-letter"
+                    initial={{ opacity: 0, y: 0, scale: 0.98 }}
+                    animate={isReading
+                        ? { opacity: 1, y: 0, scale: 1, zIndex: 4 }
+                        : isOpen
+                            ? { opacity: 1, y: -118, scale: 1.02, zIndex: 4 }
+                            : { opacity: 0.96, y: 0, scale: 0.98, zIndex: 0 }}
+                    transition={transition}
+                    className={`letter-sheet letter-sheet--polaroid custom-scrollbar${isReading ? ' letter-sheet--reading' : ''}`}
+                    aria-hidden={!isOpen}
+                    inert={!isOpen}
                 >
-                    {/* Floral Decorations */}
-                    <DecorativeCorner className="left-2 top-2" rotation={0} />
-                    <DecorativeCorner className="right-2 top-2" rotation={90} />
-                    <DecorativeCorner className="right-2 bottom-2" rotation={180} />
-                    <DecorativeCorner className="left-2 bottom-2" rotation={270} />
+                    {isOpen && (
+                        <div className={`letter-action${isReading ? ' letter-action--reading' : ''}`}>
+                            {isReading ? (
+                                <button
+                                    ref={returnButtonRef}
+                                    type="button"
+                                    className="letter-return"
+                                    onClick={returnToEnvelope}
+                                >
+                                    <span aria-hidden="true">←</span>
+                                    Return to envelope
+                                </button>
+                            ) : (
+                                <button
+                                    ref={readButtonRef}
+                                    type="button"
+                                    className="letter-read"
+                                    onClick={() => setIsReading(true)}
+                                >
+                                    Read your letter
+                                    <span aria-hidden="true">↗</span>
+                                </button>
+                            )}
+                        </div>
+                    )}
 
-                    <div className="relative z-10">
-                        <TypewriterLetter startTyping={isOpen} message={message} />
-                    </div>
-                </motion.div>
+                    {isReading ? (
+                        <div className="letter-card-frame">
+                            <aside
+                                className="letter-photo-rail letter-photo-rail--left"
+                                aria-label="Decorative photo stickers left edge"
+                            >
+                                {LEFT_EDGE_STICKERS.map(sticker => (
+                                    <PolaroidSticker
+                                        key={sticker.id}
+                                        sticker={sticker}
+                                        prefersReducedMotion={prefersReducedMotion}
+                                    />
+                                ))}
+                            </aside>
 
-                {/* Envelope Front (Hides the bottom of letter) */}
-                <div className="absolute inset-x-0 bottom-0 top-1/2 z-10 pointer-events-none">
-                    {/* Left Triangle */}
-                    <div className="absolute bottom-0 left-0 w-full h-full bg-rose-500 dark:bg-pink-600 transition-colors duration-500"
-                        style={{ clipPath: 'polygon(0 0, 50% 100%, 0 100%)' }} />
-                    {/* Right Triangle */}
-                    <div className="absolute bottom-0 right-0 w-full h-full bg-rose-500 dark:bg-pink-600 transition-colors duration-500"
-                        style={{ clipPath: 'polygon(100% 0, 50% 100%, 100% 100%)' }} />
-                    {/* Bottom Triangle */}
-                    <div className="absolute bottom-0 inset-x-0 h-full bg-rose-400 dark:bg-pink-500 transition-colors duration-500"
-                        style={{ clipPath: 'polygon(0 100%, 50% 0, 100% 100%)' }} />
+                            <div className="letter-card-center">
+                                <div className="letter-copy">
+                                    <TypewriterLetter
+                                        startTyping={isOpen}
+                                        message={message}
+                                        onContinue={onContinue}
+                                    />
+                                </div>
+                            </div>
+
+                            <aside
+                                className="letter-photo-rail letter-photo-rail--right"
+                                aria-label="Decorative photo stickers right edge"
+                            >
+                                {RIGHT_EDGE_STICKERS.map(sticker => (
+                                    <PolaroidSticker
+                                        key={sticker.id}
+                                        sticker={sticker}
+                                        prefersReducedMotion={prefersReducedMotion}
+                                    />
+                                ))}
+                            </aside>
+                        </div>
+                    ) : (
+                        <div className="letter-copy">
+                            <TypewriterLetter
+                                startTyping={isOpen}
+                                message={message}
+                                onContinue={onContinue}
+                            />
+                        </div>
+                    )}
+                </Motion.article>
+
+                <div className="envelope-front" aria-hidden="true">
+                    <div className="envelope-panel envelope-panel--left" />
+                    <div className="envelope-panel envelope-panel--right" />
+                    <div className="envelope-panel envelope-panel--bottom" />
                 </div>
 
-                {/* Flap (Top Triangle) */}
-                <motion.div
-                    initial={{ rotateX: 0 }}
-                    animate={isOpen ? { rotateX: 180, zIndex: 0 } : { rotateX: 0, zIndex: 30 }}
-                    transition={{ duration: 0.6 }}
-                    className="absolute top-0 inset-x-0 h-1/2 bg-rose-600 dark:bg-pink-800 origin-top z-30 transition-colors duration-500"
-                    style={{
-                        clipPath: 'polygon(0 0, 50% 100%, 100% 0)',
-                        backfaceVisibility: 'visible'
-                    }}
-                />
+                <Motion.div
+                    initial={{ rotateX: 0, zIndex: 3 }}
+                    animate={isOpen ? { rotateX: 180, zIndex: 2 } : { rotateX: 0, zIndex: 3 }}
+                    transition={prefersReducedMotion
+                        ? { duration: 0.01 }
+                        : { duration: 0.85, ease: [0.22, 1, 0.36, 1] }}
+                    className="envelope-flap"
+                    aria-hidden="true"
+                >
+                    <span className="envelope-flap-inside" />
+                </Motion.div>
 
                 {!isOpen && (
-                    <motion.button
-                        initial={{ scale: 0.9, opacity: 0 }}
-                        animate={{ scale: 1, opacity: 1 }}
-                        whileHover={{ scale: 1.1 }}
-                        whileTap={{ scale: 0.9 }}
-                        onClick={() => {
-                            setIsOpen(true);
-                            import('canvas-confetti').then((confetti) => {
-                                var duration = 15 * 1000;
-                                var animationEnd = Date.now() + duration;
-                                var defaults = { startVelocity: 30, spread: 360, ticks: 60, zIndex: 0 };
-
-                                function random(min, max) {
-                                    return Math.random() * (max - min) + min;
-                                }
-
-                                const particleCount = 100;
-                                confetti.default({
-                                    particleCount,
-                                    spread: 100,
-                                    origin: { y: 0.6 }
-                                });
-                            });
-                        }}
-                        className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-50 bg-white dark:bg-midnyt-gold text-pink-500 dark:text-midnyt-dark px-10 py-4 rounded-full font-bold text-2xl shadow-2xl shadow-pink-500/30 hover:shadow-pink-500/50 transition-all"
+                    <Motion.button
+                        ref={openButtonRef}
+                        type="button"
+                        aria-controls="personal-letter"
+                        aria-expanded={isOpen}
+                        aria-label="Open your letter"
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        whileHover={prefersReducedMotion ? undefined : { scale: 1.012 }}
+                        whileTap={prefersReducedMotion ? undefined : { scale: 0.99 }}
+                        transition={transition}
+                        onClick={() => setIsOpen(true)}
+                        className="envelope-trigger"
                     >
-                        Open
-                    </motion.button>
+                        <span className="envelope-instruction">A letter awaits you...</span>
+                        <span className="envelope-seal" aria-hidden="true">M</span>
+                        <span className="envelope-trigger-label">Open the letter <span aria-hidden="true">↗</span></span>
+                    </Motion.button>
                 )}
-            </div>
-        </div>
+            </Motion.div>
+        </Motion.section>
     );
 };
 

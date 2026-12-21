@@ -1,29 +1,20 @@
-# Midnyt Surprise 🎂
+# Midnyt Surprise
 
-A fully animated, interactive birthday wishes web page connected with automated email delivery.
+An animated birthday surprise built with React and Vite. The experience runs entirely in the browser and does not require a backend or database.
 
 ## Features
-- **Cinematic Animations**: Hero section with name reveal and confetti.
-- **Scroll Storytelling**: A cover letter that unfolds as you scroll.
-- **Photo Memories**: Embedded photos with polaroid style interactions.
-- **Admin Interface**: A dedicated settings page (`/admin`) to configure recipient details and date without coding.
-- **Automated Delivery**: Node.js backend schedules an email at midnight.
 
-## Setup Instructions
+- Animated birthday greeting, balloons, confetti, and an interactive letter.
+- Static letter content and photo memories in `frontend/src/data/content.js`.
+- An Admin page at `/admin` for editing recipient details, message text, and photos.
+- Drafts can be saved in this browser's local storage and previewed locally. Drafts are not published or emailed.
 
-### Frontend
-1. Navigate to `frontend`: `cd frontend`
-2. Install dependencies: `npm install`
-3. Start the dev server: `npm run dev`
-4. Customize content in `src/data/content.js`.
+## Local Development
 
-### Backend
-1. Navigate to `backend`: `cd backend`
-2. Install dependencies: `npm install`
-3. Create `.env` file based on `.env.example`.
-4. Configure your email credentials and recipient details in `.env`.
-5. Start server: `npm start` (or `node server.js`)
+```powershell
+cd frontend
+npm install
+npm run dev
+```
 
-## Testing
-- Visit `http://localhost:5173` to view the animation.
-- REST API: `POST http://localhost:3000/api/test-email` to trigger an email immediately.
+Open the local URL printed by Vite. Run `npm run lint` and `npm run build` from `frontend` to check the application.

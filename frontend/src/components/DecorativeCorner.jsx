@@ -8,7 +8,7 @@ const DecorativeCorner = ({ rotation = 0, className = "" }) => {
             viewBox="0 0 100 100"
             fill="none"
             xmlns="http://www.w3.org/2000/svg"
-            className={`absolute pointer-events-none opacity-40 ${className}`}
+            className={`absolute pointer-events-none ${className}`}
             style={{ transform: `rotate(${rotation}deg)` }}
         >
             {/* Main Flower */}
@@ -34,10 +34,10 @@ const DecorativeCorner = ({ rotation = 0, className = "" }) => {
             />
 
             {/* Center Dot */}
-            <circle cx="50" cy="50" r="5" className="fill-orange-400" />
+            <circle cx="50" cy="50" r="5" className="fill-midnyt-gold" />
 
             {/* Vines/Leaves */}
-            <path d="M50 50 Q 80 10 90 0 M50 50 Q 10 80 0 90" stroke="#fbbf24" strokeWidth="2" fill="none" />
+            <path d="M50 50 Q 80 10 90 0 M50 50 Q 10 80 0 90" stroke="#C6A76B" strokeWidth="2" fill="none" />
         </svg>
     );
 };

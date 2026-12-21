@@ -1,10 +1,10 @@
 import React from 'react';
 import Envelope from './Envelope';
 
-const CoverLetter = ({ message }) => {
+const CoverLetter = ({ message, onContinue }) => {
     return (
         <div className="w-full min-h-screen flex items-center justify-center p-4">
-            <Envelope message={message} />
+            <Envelope message={message} onContinue={onContinue} />
         </div>
     );
 };

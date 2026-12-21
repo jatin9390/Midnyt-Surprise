@@ -1,77 +1,154 @@
-import React, { useState, useEffect } from 'react';
-import { motion } from 'framer-motion';
+import React from 'react';
+import { motion as Motion, useReducedMotion } from 'framer-motion';
 import { letterContent } from '../data/content';
+import MemoryGallery from './MemoryGallery';
 
-const TypewriterLetter = ({ startTyping, message = {} }) => {
-    // Flatten text content into a single array of paragraphs
-    const paragraphs = message.messageContent
-        ? message.messageContent.split('\n').filter(p => p.trim() !== '') // Split manual message by newlines
-        : letterContent
-            .filter(item => item.type === 'text')
-            .map(item => item.content);
+const escapeRegExp = text => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-    return (
-        <div className="font-handwriting text-gray-800 space-y-6">
-            {paragraphs.map((text, pIndex) => (
-                <TypewriterParagraph
-                    key={pIndex}
-                    text={text}
-                    delay={pIndex * 2} // Stagger paragraphs
-                    start={startTyping}
-                />
-            ))}
+const renderHighlightedText = (text, highlights) => {
+    if (!highlights.length || !text) return text;
 
-            {/* Photo Memories */}
-            {message.images && message.images.length > 0 && (
-                <div className="mt-8 grid grid-cols-2 md:grid-cols-3 gap-2 justify-center pb-4">
-                    {message.images.map((img, idx) => (
-                        <motion.div
-                            key={idx}
-                            initial={{ opacity: 0, scale: 0.8, rotate: (idx % 2 === 0 ? -2 : 2) * (idx + 1) }}
-                            animate={startTyping ? { opacity: 1, scale: 1 } : { opacity: 0 }}
-                            transition={{ delay: paragraphs.length * 2 + 1 + (idx * 0.3), duration: 0.5 }}
-                            className="bg-white p-1.5 shadow-md border border-gray-100 transform hover:scale-110 transition-transform duration-300 mx-auto w-full max-w-[120px]"
-                        >
-                            <img src={img} alt={`Memory ${idx + 1}`} className="w-full h-auto aspect-square object-cover sepia-[0.2]" />
-                        </motion.div>
-                    ))}
-                </div>
-            )}
+    const pattern = new RegExp(`(${highlights.map(escapeRegExp).join('|')})`, 'g');
+    const parts = text.split(pattern);
 
-            {/* Signature */}
-            <motion.div
-                initial={{ opacity: 0 }}
-                animate={startTyping ? { opacity: 1 } : { opacity: 0 }}
-                transition={{ delay: paragraphs.length * 2 + 2, duration: 1 }}
-                className="mt-8 text-right"
-            >
-                <p className="text-xl text-midnyt-gold">With Love,</p>
-                <p className="text-2xl mt-1">{message.senderName}</p>
-            </motion.div>
-        </div>
-    );
+    return parts.map((part, index) => (
+        highlights.includes(part)
+            ? <span key={`${index}-${part}`} className="letter-highlight">{part}</span>
+            : part
+    ));
 };
 
-const TypewriterParagraph = ({ text, delay, start }) => {
-    // Split text into characters
-    const characters = text.split("");
+const TypewriterLetter = ({ startTyping, message = {}, onContinue }) => {
+    const prefersReducedMotion = useReducedMotion();
+    const staticMemories = letterContent.filter(item => item.type === 'image');
+    const uploadedImages = Array.isArray(message.images)
+        ? message.images.filter(src => typeof src === 'string' && src.trim() !== '')
+        : [];
+    const memories = uploadedImages.length > 0
+        ? uploadedImages.map(src => {
+            const configuredMemory = staticMemories.find(memory => memory.src === src);
+            return {
+                src,
+                caption: configuredMemory?.caption || '',
+                rotate: configuredMemory?.rotate || 0
+            };
+        })
+        : staticMemories;
+    const defaultParagraphs = letterContent
+        .filter(item => item.type === 'text')
+        .map(item => item.content);
+    const paragraphs = message.messageContent
+        ? message.messageContent.split(/\r?\n/).filter(paragraph => paragraph.trim() !== '')
+        : defaultParagraphs[0] === 'My Dearest Friend,'
+            ? defaultParagraphs.slice(1)
+            : defaultParagraphs;
+    const highlights = typeof message.messageHighlights === 'string'
+        ? message.messageHighlights.split(/\r?\n/).map(phrase => phrase.trim()).filter(Boolean)
+        : [];
+    const transition = prefersReducedMotion
+        ? { duration: 0.01 }
+        : { duration: 0.75, ease: [0.22, 1, 0.36, 1] };
+    const revealProps = prefersReducedMotion
+        ? {
+            initial: { opacity: 1, y: 0 },
+            animate: { opacity: startTyping ? 1 : 0, y: 0 },
+            transition
+        }
+        : {
+            initial: { opacity: 0, y: 14 },
+            whileInView: startTyping ? { opacity: 1, y: 0 } : { opacity: 0, y: 0 },
+            viewport: { once: true, amount: 'some' },
+            transition
+        };
 
     return (
-        <p className="text-lg leading-relaxed">
-            {characters.map((char, index) => (
-                <motion.span
-                    key={index}
-                    initial={{ opacity: 0 }}
-                    animate={start ? { opacity: 1 } : { opacity: 0 }}
-                    transition={{
-                        delay: delay + (index * 0.03), // 30ms per character
-                        duration: 0.01
-                    }}
+        <>
+            <article className="letter-story">
+                <Motion.header
+                    {...revealProps}
+                    className="letter-story-heading"
+                    transition={{ ...transition, delay: prefersReducedMotion ? 0 : 0.12 }}
                 >
-                    {char}
-                </motion.span>
-            ))}
-        </p>
+                    <span className="letter-story-kicker">A PERSONAL NOTE</span>
+                    <h3>Dear {message.recipientName || 'Friend'},</h3>
+                    {message.messageIntroduction && (
+                        <p className="letter-story-introduction">{message.messageIntroduction}</p>
+                    )}
+                </Motion.header>
+
+                <div className="letter-paragraphs">
+                    {paragraphs.map((text, index) => (
+                        <Motion.p
+                            key={`${index}-${text}`}
+                            {...revealProps}
+                            transition={{
+                                ...transition,
+                                delay: prefersReducedMotion ? 0 : Math.min(index * 0.1, 0.5)
+                            }}
+                        >
+                            {renderHighlightedText(text, highlights)}
+                        </Motion.p>
+                    ))}
+                </div>
+
+                {message.messageQuote && (
+                    <Motion.blockquote
+                        {...revealProps}
+                        className="letter-quote"
+                        transition={{ ...transition, delay: prefersReducedMotion ? 0 : 0.12 }}
+                    >
+                        {message.messageQuote}
+                    </Motion.blockquote>
+                )}
+
+                {message.messageClosing && (
+                    <Motion.p
+                        {...revealProps}
+                        className="letter-closing"
+                        transition={{ ...transition, delay: prefersReducedMotion ? 0 : 0.12 }}
+                    >
+                        {message.messageClosing}
+                    </Motion.p>
+                )}
+
+                <Motion.div
+                    {...revealProps}
+                    className="letter-signature"
+                    transition={{ ...transition, delay: prefersReducedMotion ? 0 : 0.2 }}
+                >
+                    <p>With love,</p>
+                    <strong>{message.senderName || 'Friend'}</strong>
+                </Motion.div>
+
+                <a className="letter-continue" href="#memory-gallery">
+                    Continue to your memories
+                    <span aria-hidden="true">↓</span>
+                </a>
+            </article>
+
+            <MemoryGallery memories={memories} />
+
+            {onContinue && (
+                <div className="finale-launch-wrap">
+                    <span className="finale-launch-eyebrow" aria-hidden="true">Before you go</span>
+                    <Motion.button
+                        type="button"
+                        className="finale-launch"
+                        initial={prefersReducedMotion ? { opacity: 1, y: 0 } : { opacity: 0, y: 14, scale: 0.98 }}
+                        whileInView={prefersReducedMotion ? undefined : { opacity: 1, y: 0, scale: 1 }}
+                        whileHover={prefersReducedMotion ? undefined : { y: -2, scale: 1.02 }}
+                        whileTap={prefersReducedMotion ? undefined : { scale: 0.98 }}
+                        viewport={{ once: true, margin: '-35px' }}
+                        transition={{ duration: prefersReducedMotion ? 0.01 : 0.65, ease: [0.22, 1, 0.36, 1] }}
+                        onClick={onContinue}
+                    >
+                        <span className="finale-launch-spark" aria-hidden="true">✦</span>
+                        <span className="finale-launch-text">One last surprise awaits</span>
+                        <span className="finale-launch-arrow" aria-hidden="true">↗</span>
+                    </Motion.button>
+                </div>
+            )}
+        </>
     );
 };
 

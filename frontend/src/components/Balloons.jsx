@@ -1,22 +1,21 @@
 import React from 'react';
-import { motion } from 'framer-motion';
+import { motion as Motion } from 'framer-motion';
 
-const balloonColors = ['#ff718d', '#fdb44b', '#68b3ff', '#a06cd5', '#fdff6a'];
+const balloonColors = ['#8c7961', '#82795f', '#626d83', '#756b87', '#a08c65'];
+
+const balloons = Array.from({ length: 15 }).map((_, i) => ({
+    id: i,
+    color: balloonColors[i % balloonColors.length],
+    left: Math.random() * 100,
+    delay: Math.random() * 2,
+    duration: 4 + Math.random() * 4,
+}));
 
 const Balloons = () => {
-    // Generate random balloons
-    const balloons = Array.from({ length: 15 }).map((_, i) => ({
-        id: i,
-        color: balloonColors[i % balloonColors.length],
-        left: Math.random() * 100, // Random horizontal position
-        delay: Math.random() * 2, // Random starting delay
-        duration: 4 + Math.random() * 4, // Random speed
-    }));
-
     return (
         <div className="absolute inset-0 pointer-events-none overflow-hidden z-20">
             {balloons.map((b) => (
-                <motion.div
+                <Motion.div
                     key={b.id}
                     initial={{ y: '110vh', opacity: 1 }}
                     animate={{ y: '-150vh', opacity: 1 }}
@@ -27,18 +26,18 @@ const Balloons = () => {
                         repeat: 0
                     }}
                     style={{ left: `${b.left}%` }}
-                    className="absolute bottom-0 flex flex-col items-center"
+                    className="ambient-balloon absolute bottom-0 flex flex-col items-center"
                 >
                     {/* Realistic CSS Balloon */}
                     <div
                         style={{
-                            backgroundColor: b.color,
-                            boxShadow: 'inset -10px -10px 20px rgba(0,0,0,0.3), inset 10px 10px 20px rgba(255,255,255,0.4), 5px 5px 15px rgba(0,0,0,0.2)'
+                            background: `radial-gradient(circle at 30% 25%, rgb(241 235 221 / 55%), ${b.color} 38%, #171923 115%)`,
+                            boxShadow: 'inset -10px -10px 20px rgb(0 0 0 / 35%), 0 8px 26px rgb(0 0 0 / 22%)'
                         }}
-                        className="w-16 h-20 rounded-[50%_50%_50%_50%_/_40%_40%_60%_60%] relative"
+                        className="relative h-16 w-12 rounded-[50%_50%_50%_50%_/_40%_40%_60%_60%] md:h-20 md:w-16"
                     >
                         {/* Highlights */}
-                        <div className="absolute top-[15%] left-[20%] w-3 h-6 bg-white/40 blur-[2px] rounded-full transform -rotate-45"></div>
+                        <div                         className="absolute left-[20%] top-[15%] h-6 w-2 rounded-full bg-white/30 blur-[2px]"></div>
 
                         {/* Knot */}
                         <div
@@ -47,8 +46,8 @@ const Balloons = () => {
                         ></div>
                     </div>
                     {/* String */}
-                    <div className="w-[1px] h-24 bg-white/60 origin-top animate-wave"></div>
-                </motion.div>
+                    <div className="ambient-balloon-string h-24 w-px origin-top animate-wave"></div>
+                </Motion.div>
             ))}
         </div>
     );

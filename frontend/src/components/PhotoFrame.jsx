@@ -1,32 +1,71 @@
-import React from 'react';
-import { motion } from 'framer-motion';
+import { useState } from 'react';
+import { motion as Motion, useMotionValue, useReducedMotion, useSpring } from 'framer-motion';
 
-const PhotoFrame = ({ src, caption, rotate = 0 }) => {
+const PhotoFrame = ({ src, caption, rotate = 0, index = 0, delay = 0, onOpen }) => {
+    const [imageFailed, setImageFailed] = useState(false);
+    const prefersReducedMotion = useReducedMotion();
+    const tiltX = useMotionValue(0);
+    const tiltY = useMotionValue(0);
+    const springX = useSpring(tiltX, { stiffness: 85, damping: 20 });
+    const springY = useSpring(tiltY, { stiffness: 85, damping: 20 });
+    const safeCaption = typeof caption === 'string' ? caption.trim() : '';
+
+    const handlePointerMove = event => {
+        if (event.pointerType !== 'mouse' || prefersReducedMotion) return;
+
+        const bounds = event.currentTarget.getBoundingClientRect();
+        tiltX.set(((event.clientY - bounds.top) / bounds.height - 0.5) * -3);
+        tiltY.set(((event.clientX - bounds.left) / bounds.width - 0.5) * 4);
+    };
+
+    const resetTilt = () => {
+        tiltX.set(0);
+        tiltY.set(0);
+    };
+
     return (
-        <motion.div
-            initial={{ opacity: 0, y: 50, rotate: 0 }}
-            whileInView={{ opacity: 1, y: 0, rotate: rotate }}
-            transition={{ duration: 0.8, type: 'spring' }}
-            viewport={{ once: true, margin: "-100px" }}
-            className="my-12 flex justify-center"
+        <Motion.figure
+            initial={prefersReducedMotion ? { opacity: 1, y: 0 } : { opacity: 0, y: 18 }}
+            whileInView={prefersReducedMotion ? undefined : { opacity: 1, y: 0 }}
+            whileHover={prefersReducedMotion ? undefined : { y: -4 }}
+            transition={{ delay: prefersReducedMotion ? 0 : delay, duration: prefersReducedMotion ? 0.01 : 0.8, ease: [0.22, 1, 0.36, 1] }}
+            viewport={{ once: true, margin: '-40px' }}
+            className="memory-card"
+            style={{
+                rotateX: springX,
+                rotateY: springY,
+                rotateZ: rotate,
+                transformPerspective: 900
+            }}
+            onPointerMove={handlePointerMove}
+            onPointerLeave={resetTilt}
         >
-            <div
-                className="bg-white p-4 pb-12 shadow-2xl transform hover:scale-105 transition-transform duration-300 cursor-pointer max-w-sm"
-                style={{ transform: `rotate(${rotate}deg)` }}
+            <button
+                type="button"
+                className="memory-photo-trigger"
+                onClick={onOpen}
+                disabled={imageFailed}
+                aria-label={safeCaption ? `View photo: ${safeCaption}` : `View memory ${index + 1}`}
             >
-                <div className="overflow-hidden aspect-[4/5] bg-gray-200">
-                    <img
-                        src={src}
-                        alt={caption}
-                        className="w-full h-full object-cover hover:scale-110 transition-transform duration-700"
-                        loading="lazy"
-                    />
-                </div>
-                <p className="font-handwriting text-gray-800 text-xl text-center mt-4">
-                    {caption}
-                </p>
-            </div>
-        </motion.div>
+                <span className="memory-image-frame">
+                    {imageFailed ? (
+                        <span className="memory-image-unavailable">Photograph unavailable</span>
+                    ) : (
+                        <>
+                            <img
+                                src={src}
+                                alt={safeCaption || 'Memory photograph'}
+                                loading="lazy"
+                                decoding="async"
+                                onError={() => setImageFailed(true)}
+                            />
+                            <span className="memory-view-cue" aria-hidden="true">VIEW MOMENT</span>
+                        </>
+                    )}
+                </span>
+            </button>
+            {safeCaption && <figcaption>{safeCaption}</figcaption>}
+        </Motion.figure>
     );
 };
 
